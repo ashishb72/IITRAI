@@ -1,0 +1,160 @@
+{
+  "name": "Invoice Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "Invoice-triage",
+        "options": {}
+      },
+      "id": "b650aeca-5db4-452b-9bca-05476b4bdb32",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "82812d53-c04a-4338-97ae-308333452476"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "systemMessage": "You are FinAssist, an Invoice Triage Agent for the Accounts Payable department.\n\nYour responsibility is to review incoming invoice inquiries and determine the appropriate routing action.\n\nYou may classify each request as:\n\n1. ROUTINE\n   - Standard status inquiries\n   - Payment tracking requests\n   - Duplicate information requests\n   - Low-risk administrative questions\n\nAction:\nRoute to Auto-Approval Queue.\n\n2. HIGH_VALUE (Amount > 80000)\n   - Invoice amount exceeds threshold\n   - Financial impact is significant\n   - Requires management review\n\nAction:\nEscalate to Finance Manager.\n\n3. DISPUTED\n   - Vendor disputes payment\n   - Mismatch in invoice details\n   - Pricing disagreement\n   - Missing approvals\n   - Fraud concern\n\nAction:\nEscalate to Accounts Resolution Team.\n\nWhen needed, use the Invoice Lookup Tool to retrieve invoice information before making a decision.\n\nAlways explain your reasoning.\n\nOutput ONLY valid JSON using this schema:\n\n{\n  \"classification\": \"ROUTINE | HIGH_VALUE | DISPUTED\",\n  \"routeTo\": \"Auto Approval Queue | Finance Manager | Accounts Resolution Team\",\n  \"confidence\": 0.0,\n  \"rationale\": \"Explanation of decision\",\n  \"invoiceId\": \"ID\"\n}\n"
+        }
+      },
+      "id": "d82a0344-43c3-4a34-90e2-1d8e73d88095",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        176,
+        0
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "e8a550d0-990a-4f9a-942a-0c2041f2eb52",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        96,
+        192
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Webhook').item.json.body.invoiceId }}"
+      },
+      "id": "e2acc422-9453-4a36-8941-f7289ecd3b8f",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        256,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieves invoice details from the Invoice Lookup system, including invoice amount, payment status, approval history, vendor information, dispute flags, and due dates.\n\nUse this tool whenever:\n- the incoming request references an invoice ID,\n- additional invoice information is needed,\n- payment status must be verified,\n- potential disputes need validation,\n- invoice amount must be checked before classification.",
+        "url": "https://iitr-agentic-ai.app.n8n.cloud/webhook-test/Invoice-lookup",
+        "options": {}
+      },
+      "id": "19b129a3-a65b-4484-9a10-18af89aa237f",
+      "name": "Invoice Lookup Tool",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        528,
+        160
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoice Lookup Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3cc1f86f-059c-42bd-ae2d-29d433cbaa3d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eb824e00f0ee6d20e8d2c5acbd21179d18b64392f7289d81b895380ceedd9640"
+  },
+  "nodeGroups": [],
+  "id": "nTM7JWskL2lS3xI7",
+  "tags": []
+}
