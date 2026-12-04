@@ -1,0 +1,8 @@
+Retrieves invoice details from the Invoice Lookup system, including invoice amount, payment status, approval history, vendor information, dispute flags, and due dates.
+Use this tool whenever:
+- the incoming request references an invoice ID,
+- additional invoice information is needed,
+- payment status must be verified,
+- potential disputes need validation,
+- invoice amount must be checked before classification.
+Description is written with clear function of this tool. If the description is vague then AI Agent may not be able to retrieve the data as required for the query.
